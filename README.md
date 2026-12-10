@@ -1,29 +1,42 @@
 # DD-Clock-By-M2Automations
 Desk/Dash Clock, Smart IOT Clock
 
-# DD Clock — Smart LED Matrix Clock (ESP-12F + MAX7219)
+# DD Clock — Smart Wi-Fi LED Matrix Timepiece
+
+**Developed by M2 Automations** — *Build Future with Natural Intelligence*  
+📍 Bengaluru, Karnataka, India | 📞 +91 6362963572 | ✉️ mtwoautomations@gmail.com
 
 **DD Clock** is a modular, Wi-Fi-enabled 4-module LED Matrix smart clock built on the **ESP-12F (ESP8266)**. It features automatic NTP & Google Time synchronization, offline DS3231 RTC fallback, IP-based geolocation, live Open-Meteo weather updates, LDR auto-brightness, capacitive touch controls, 5 multi-tone alarms, a glassmorphic web configuration portal, and wireless GitHub OTA firmware updates.
 
 ---
 
-## Features
+## Key Features
 
-* **Dual Online / Offline Timekeeping:**
-  * Syncs automatically with `pool.ntp.org` and `://google.com`.
-  * Automatically falls back to the **DS3231 RTC** (or ESP internal timer) if Wi-Fi is unavailable within 60 seconds of boot.
-  * Supports **24-Hour** and **12-Hour** display modes (with a top-right corner LED dot indicating **PM**).
-* **Auto-Location & Live Weather:**
-  * Fetches City, Latitude, Longitude, and Timezone automatically via `ip-api.com`.
-  * Pulls live temperature (°C) and relative humidity (%) from **Open-Meteo** over HTTPS.
-* **Smart Scrolling Banners:**
-  * **30-Second Info Banner:** Scrolls `DD-MMM-YYYY   City Temp°C   Hum %` every 30 seconds (toggleable).
-  * **9-Second Custom Banner:** Enter any custom message via the web UI to scroll every 9 seconds; clear the text to stop.
-* **Adaptive LDR Brightness:** Automatically adjusts LED matrix intensity (`0–15`) based on ambient room lighting, or lets you lock a manual brightness level.
-* **Offline Capacitive Touch Control (TTP223):** Set Hours, Minutes, Day, Month, and Year physically without a phone or Wi-Fi, and silence active alarms with a single tap.
-* **5 Configurable Alarms:** Set up to 5 independent alarms with 5 distinct melodies and instant web-based tone previews.
-* **Always-Accessible Web Portal (`WIFI_AP_STA`):** Runs simultaneous Station + Access Point modes so you can always connect to `DD-Clock-Setup` at **`http://192.168.4.1`**, even on networks with router client isolation.
-* **GitHub OTA Firmware Updates:** Check `version.txt` and flash `firmware.bin` directly from a GitHub repository over HTTPS.
+* **Commercial Unit Identification (`M2-DDClock-XXXX`):**
+  * Automatically generates a hardware-unique SoftAP SSID (`M2-DDClock-XXXX`) and local mDNS hostname (`http://ddclock-xxxx.local`) from the ESP8266 Chip ID—eliminating collisions when multiple clocks operate on the same Wi-Fi network.
+* **Intelligent Online & Offline Timekeeping:**
+  * Syncs with `pool.ntp.org` and `https://google.com`.
+  * **Smart DS3231 RTC Protection:** Writes to the DS3231 only if backup coin-cell power is lost (`rtc.lostPower()`) or if drift exceeds **60 seconds**. When no RTC is attached, automatically re-syncs via NTP every **24 hours**.
+  * **12H / 24H Format:** Features a true 1-second heartbeat colon (`0.5s ON / 0.5s OFF`) and a visual top-right PM indicator dot.
+* **180° Display Flip:**
+  * Rotates the clock face, PM dot, visual right-to-left scrolling banners, and Snake gameplay 180° for upside-down mounting—toggleable via Web UI or offline touch setup (`FLP:Y/N`).
+* **Dual Independent Information Banners:**
+  * **Date & Weather Banner (Default 30s):** Scrolls full weekday name, date, city, outdoor temperature & humidity (`Friday, 04-DEC-2026   Bengaluru 24.5C   Hum 68%`), plus indoor `Room Temp:` & `Room Hum:` automatically when a **DHT22** sensor is connected.
+  * **Custom Scrolling Banner (Default 9s):** Independent user-configurable message ticker.
+* **Thermal-Safe Capped LDR Auto-Brightness:**
+  * Scales smoothly from `0` (dark) up to the user's **Manual Brightness slider** setting (`0–15`, default `5`) to prevent excess heat and LED multiplexing noise.
+* **5 Multi-Tone Alarms & Hourly Chimes:**
+  * 5 independent alarms with 5 piezo melodies (`Beep`, `Chime`, `Arpeggio`, `Pulse`, `Raga`) and live web preview buttons.
+  * Top-of-hour chime (`C6 → E6`) suppressed during **2 configurable Quiet Hour windows**.
+* **Pomodoro / Countdown Timer:**
+  * Web presets (`25m Work`, `5m Break`, custom `1–99m`) and offline touch picker (`T:xx` with `+10m` single-tap and `+1m` triple-tap).
+* **Built-In Nokia Snake Game:**
+  * 32×8 LED matrix gameplay with wrap-around walls, progressive speed, persistent `LittleFS` high score, and dual controls:
+    * **Touch Sensor:** Short tap = turn right, long press (`0.35s`) = turn left, 3-second hold = exit.
+    * **Web Dashboard:** Low-latency `onpointerdown` Turn Left / Turn Right buttons with a 2-step turn queue.
+* **Dynamic GPIO Pinout & Offline-Triggered GitHub OTA (`UPD SW`):**
+  * Reassign peripheral GPIOs directly from the collapsible glassmorphic web dashboard (`192.168.4.1` / `ddclock-xxxx.local`).
+  * Trigger wireless GitHub firmware updates (`version.txt` + `firmware.bin`) directly from the physical touch setup menu (`UPD SW`) with live `OTA 0%–99%` matrix progress.
 
 ---
 
@@ -48,51 +61,55 @@ Desk/Dash Clock, Smart IOT Clock
 
 | File(s) | Purpose |
 | :--- | :--- |
-| `ESP12F_DDClock_V1_4.ino` | Main entry point (`setup()` boot sequence and non-blocking `loop()`). |
-| `Constants.h` | Hardware pins, timing intervals, API URLs, `DEBUG` macro, and `PROGMEM` HTML UI. |
-| `Globals.h` | Shared `ClockConfig` struct, alarm structs, setup enums, and global state declarations. |
-| `MaxDisplay.h / .cpp` | MAX7219 initialization, PM dot indicator, setup screen rendering, and scrolling engine. |
-| `Sensors.h / .cpp` | DS3231 I2C verification, NTP/RTC time management, LDR reading, and multi-tap touch logic. |
-| `BuzzerAlarm.h / .cpp` | Non-blocking 5-melody alarm scheduler, tone preview player, and pin silencing. |
-| `WifiService.h / .cpp` | `LittleFS` JSON config persistence, `WiFiManager` captive portal, and `WIFI_AP_STA` setup. |
-| `Webservice.h / .cpp` | IP geolocation, Open-Meteo HTTPS client, NTP sync, and HTTP server routes. |
-| `OTAservice.h / .cpp` | GitHub `version.txt` checker and HTTPS `ESPhttpUpdate` binary flasher. |
+| `ESP12F_DDClock_V1_5_8.ino` | Main entry point (`setup()` boot sequence and non-blocking `loop()`). |
+| `Constants.h` | Default GPIOs, timing intervals, API/OTA URLs, `DAY_NAMES`, and chunked `PROGMEM` HTML. |
+| `Globals.h` | `ClockConfig`, `AlarmItem`, `QuietWindow`, `SetupField` enums, and global state declarations. |
+| `MaxDisplay.h / .cpp` | Dynamic `MD_Parola` driver, 180° flip logic, PM dot, and independent banner schedulers. |
+| `Sensors.h / .cpp` | DS3231 verification & offline seeding, dynamic `DHT22` reader, capped LDR mapping, and multi-gesture touch engine. |
+| `BuzzerAlarm.h / .cpp` | Non-blocking 5-melody alarm engine, hourly chime with quiet hours, and Pomodoro timer. |
+| `SnakeGame.h / .cpp` | 32×8 Nokia Snake engine, 2-step turn queue, 180° coordinate mirroring, and `LittleFS` high score. |
+| `WifiService.h / .cpp` | Unique `M2-DDClock-XXXX` ID generator, `LittleFS` JSON storage, `WiFiManager` portal, and `WIFI_AP_STA` setup. |
+| `Webservice.h / .cpp` | Chunked HTTP dashboard (`192.168.4.1` / `ddclock-xxxx.local`), IP geolocation, Open-Meteo HTTPS, and smart NTP sync. |
+| `OTAservice.h / .cpp` | BearSSL GitHub `version.txt` comparison and `ESP8266httpUpdate` binary flasher with live `%` progress. |
 
 ---
 
-## Required Libraries & IDE Settings
+## Arduino IDE Compilation & GitHub OTA Release Workflow
 
-Install via **Arduino IDE → Library Manager**:
-* **`MD_Parola`** (by majicDesigns)
-* **`MD_MAX72XX`** (by majicDesigns)
-* **`WiFiManager`** (by tzapu)
-* **`RTClib`** (by Adafruit)
-* **`ArduinoJson`** (v7.x by Benoit Blanchon)
+### Required Libraries
+* `MD_Parola` & `MD_MAX72XX` (by MajicDesigns)
+* `WiFiManager` (by tzapu)
+* `RTClib` (by Adafruit)
+* `ArduinoJson` (v7.x)
+* `DHT sensor library` & `Adafruit Unified Sensor` (by Adafruit)
 
-**Arduino IDE Board Settings:**
-* **Board:** `Generic ESP8266 Module` (or `NodeMCU 1.0 (ESP-12E Module)`)
-* **Flash Size:** `4MB (FS:1MB OTA:~1019KB)` *(Required for GitHub OTA updates)*
+### Board Settings
+* **Board:** `Generic ESP8266 Module` *(or `NodeMCU 1.0 (ESP-12E Module)`)*
+* **Flash Size:** `4MB (FS:1MB OTA:~1019KB)` *(Required for wireless OTA updates)*
 * **Upload Speed:** `115200`
+* **Production Flag:** Set `#define DEBUG false` in `Constants.h` for maximum free heap (`~38.5 KB`).
 
 ---
 
 ## Operation Guide
 
 ### 1. First-Time Wi-Fi & Web Setup
-1. On boot, the display shows **`SET AP`** for up to **60 seconds**.
-2. Connect your phone to the **`DD-Clock-Setup`** Wi-Fi hotspot (default password: **`12345678`**) and select your home 2.4 GHz Wi-Fi network.
-3. Once connected, the matrix scrolls **`Connected to: <SSID> * IP Address: <IP>`** and starts displaying the live clock.
-4. To configure settings anytime, connect your phone to **`DD-Clock-Setup`** and open **`http://192.168.4.1`** in your browser.
+1.On Boot, scrolls company name as `DD Clock by M2 Automations`.
+2. On boot, the display shows **`SET AP`** for up to **60 seconds**.
+3. Connect your phone to the **`DD-Clock-Setup`** Wi-Fi hotspot (default password: **`12345678`**) and select your home 2.4 GHz Wi-Fi network.
+4. Once connected, the matrix scrolls **`Unit: * Wifi: <SSID> * IP: <IP>`** and starts displaying the live clock.
+5. To configure settings anytime, connect your phone to **`DD-Clock-Setup`** and open **`http://192.168.4.1`** in your browser.
 
 ### 2. Offline Touch Sensor Gestures (`GPIO 16` / `D0`)
 * **Triple Tap (3 quick taps):** Enters **Offline Setup Mode** (`H:xx`).
 * **Single Tap (in Setup Mode):** Increments the currently displayed value.
-* **Double Tap (in Setup Mode):** Advances through **`H:xx` (Hour) → `M:xx` (Minute) → `D:xx` (Day) → `MMM` (Month) → `YYYY` (Year) → `SAVED`**.
+* **Double Tap (in Setup Mode):** Advances through **`H:xx` (Hour) → `M:xx` (Minute) → `D:xx` (Day) → `MMM` (Month) → `YYYY` (Flip 180) → `FLP:Y/N` (Update Software) → `UPD SW` (Year) → `SAVED`**.
 * **Single Tap (while Alarm is ringing):** Immediately stops the active alarm.
 * *Auto-Exit:* Setup mode cancels automatically after 20 seconds of inactivity.
+* *Exit without save on Long Press.
 
-### 3. Wireless GitHub OTA Updates
-1. Increment `#define FW_VERSION` in `Constants.h` (e.g., `"1.6.0"`).
+### 3. Publishing a New GitHub OTA Update
+1. Increment `#define FW_VERSION "1.5.x"` in `Constants.h`.
 2. In Arduino IDE, select **Sketch → Export Compiled Binary**.
-3. Upload the compiled `.bin` file as `firmware.bin` and a plain text file `version.txt` (containing `1.6.0`) to your GitHub repository.
-4. Open **`http://192.168.4.1`**, verify your Raw GitHub URLs, and tap **Check & Install GitHub Update**.
+3. Upload the exported `.bin` file (renamed to `firmware.bin`) and updated `version.txt` (`1.5.x`) to your public GitHub repository.
+4. On any deployed DD Clock, triple-tap the touch sensor, advance to **`UPD SW`**, and single-tap to download and install wirelessly.
